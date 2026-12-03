@@ -1,106 +1,235 @@
-// ==================================================
-// 【課題】キャラとテーマ曲を作ろう（このファイルがベース）
-//
-// 【これは何？】
-//   キャラのドット絵アニメと、テーマ曲（MML）を同時に流す見本。
-//   今はすだちくんと、短いジングルが入っている。ここを自分の作品に書き換える
-//
-// 【動かし方】
-//   cd kadai
-//   gcc kadai.c -o kadai && ./kadai
-//     → 曲が流れて、キャラが自動で動く（止めるときは control＋C）
-//
-// 【書き換えるところ】
-//   ① テーマ曲：下の theme[] の MML（mml/README.md の早見表を見る）
-//   ② 色：#define の数字（dot/dot12.c で256色の見本が見られる）
-//   ③ キャラ：配列 dot の中身（2枚。増やすなら dot[3][16][16] にして FRAMES も変える）
-//   ④ 動きの速さ：SPEED（1コマを表示する時間。マイクロ秒）
-//
-// 【自分で決めること】
-//   ・何を紹介するキャラにする？（場所・人・もの・自分の好きなこと…なんでもOK）
-//   ・そのキャラに合う曲は、どんな感じ？（速さ・音色・明るい／暗い）
-// ==================================================
+
+#include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
-#include "../mml/mml_lib.h"
+#include <string.h>
+#include "mml_lib.h"
 
-#define FRAMES 2        // 絵の枚数
-#define LOOPS  16       // 何コマ表示するか
-#define SPEED  400000   // 1コマの表示時間（マイクロ秒。400000 = 0.4秒）
+// アニメーション設定
+#define FRAMES 2
+#define SPEED 230769
+#define LOOPS 176
 
-#define _ 159
-#define K 233
-#define G 34
+// 色の設定
+#define _ 195
+#define K 236
 #define W 231
-#define D 22
-#define B 19
-#define R 160
-// _ 背景（水色）　K 黒　G 緑　W 白　D こい緑（芽）　B 紺（服）　R 赤（マント）
+#define Y 220
+#define D 240
+#define G 250
 
-unsigned char dot[2][16][16] = {
-  {
-    {_,_,_,_,D,_,D,_,D,_,_,_,_,_,K,_},
-    {_,_,_,_,_,D,D,D,_,_,_,_,_,K,W,K},
-    {_,_,_,_,K,K,K,K,K,K,_,_,_,K,W,K},
-    {_,_,K,K,G,G,G,G,G,G,K,K,_,K,W,K},
-    {_,K,G,G,G,G,G,G,G,G,G,G,K,K,W,K},
-    {_,K,G,G,K,G,G,G,G,K,G,G,K,K,W,K},
-    {K,G,G,K,G,K,G,G,K,G,K,G,G,K,W,K},
-    {K,G,G,G,K,W,W,W,W,K,G,G,G,K,W,K},
-    {K,G,G,G,G,K,W,W,K,G,G,G,G,K,W,K},
-    {_,K,G,G,G,G,K,K,G,G,G,G,K,K,W,K},
-    {_,_,K,K,G,G,G,G,G,G,K,K,W,W,K,_},
-    {_,R,R,K,B,W,B,B,W,B,K,W,K,_,_,_},
-    {R,R,R,K,B,R,B,B,R,B,K,_,_,_,_,_},
-    {_,R,R,K,B,B,B,B,B,B,K,_,_,_,_,_},
-    {_,_,R,R,K,K,K,K,K,K,K,_,_,_,_,_},
-    {_,_,_,_,_,K,W,K,K,W,K,_,_,_,_,_},
-  },
-  {
-    {_,_,_,_,_,D,_,D,_,D,_,_,_,_,_,_},
-    {_,_,_,_,_,D,D,D,_,_,_,_,_,_,K,_},
-    {_,_,_,_,K,K,K,K,K,K,_,_,_,K,W,K},
-    {_,_,K,K,G,G,G,G,G,G,K,K,_,K,W,K},
-    {_,K,G,G,G,G,G,G,G,G,G,G,K,K,W,K},
-    {_,K,G,G,K,G,G,G,G,K,G,G,K,K,W,K},
-    {K,G,G,K,G,K,G,G,K,G,K,G,G,K,W,K},
-    {K,G,G,G,K,G,G,G,G,K,G,G,G,K,W,K},
-    {K,G,G,G,G,K,K,K,K,G,G,G,G,K,W,K},
-    {_,K,G,G,G,G,G,G,G,G,G,G,K,K,W,K},
-    {_,_,K,K,G,G,G,G,G,G,K,K,W,W,K,_},
-    {_,R,R,K,B,W,B,B,W,B,K,W,K,_,_,_},
-    {R,R,R,K,B,R,B,B,R,B,K,_,_,_,_,_},
-    {_,R,R,K,B,B,B,B,B,B,K,_,_,_,_,_},
-    {_,_,R,R,K,K,K,K,K,K,K,_,_,_,_,_},
-    {_,_,_,_,_,K,W,K,K,W,K,_,_,_,_,_},
-  },
+// 16×16のドット絵
+unsigned char dot[FRAMES][16][16] = {
+    {
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+        {_,_,_,_,_,_,Y,Y,Y,Y,_,_,_,_,_,_},
+        {_,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,Y,Y,K,W,W,K,W,W,K,W,W,K,_,_,_},
+        {_,Y,Y,K,W,W,K,W,W,K,W,W,K,_,_,_},
+        {_,Y,Y,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,Y,Y,K,W,W,W,K,K,W,W,W,K,Y,Y,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,Y,Y,_},
+        {_,_,_,K,W,D,G,D,G,D,G,W,K,Y,Y,_},
+        {_,_,_,K,W,D,G,D,G,D,G,W,K,Y,Y,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,_,_,K,K,K,K,K,K,K,K,K,K,_,_,_},
+        {_,_,_,_,K,K,K,_,_,K,K,K,_,_,_,_},
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
+    },
+    {
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+        {_,_,_,_,_,_,Y,Y,Y,Y,_,_,_,_,_,_},
+        {_,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,_,_,K,W,W,K,W,W,K,W,W,K,Y,Y,_},
+        {_,_,_,K,W,W,K,W,W,K,W,W,K,Y,Y,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,Y,Y,_},
+        {_,Y,Y,K,W,W,W,K,K,W,W,W,K,Y,Y,_},
+        {_,Y,Y,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,Y,Y,K,W,D,G,D,G,D,G,W,K,_,_,_},
+        {_,Y,Y,K,W,D,G,D,G,D,G,W,K,_,_,_},
+        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
+        {_,_,_,K,K,K,K,K,K,K,K,K,K,_,_,_},
+        {_,_,_,_,K,K,K,_,_,K,K,K,_,_,_,_},
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
+    }
 };
+
+// フルート：主旋律
+char melody[8192] =
+    "T130 @0 Q7 V8 O5 L8 "
+
+    // ===== 1〜6小節 =====
+
+    // 1
+    "O5 D4 E4 F+4 G4 "
+
+    // 2
+    "O5 A8 G8 F+4 E8 D8 E4 "
+
+    // 3
+    "O5 F+8 G8 A2 R4 "
+
+    // 4
+    "O5 D4 F+4 A4 O6 D4 "
+
+    // 5
+    "O6 C+8 D8 E2 R4 "
+
+    // 6
+    "O5 B8 O6 C+8 D2 R4 "
+
+    // ===== 7〜12小節 =====
+
+    // 7
+    "O6 D8 C+8 O5 B8 A8 G8 F+8 E4 "
+
+    // 8
+    "O6 D4 O5 A8 G8 F+8 E8 D4 "
+
+    // 9
+    "O6 F+8 E8 D8 C+8 O5 B8 A8 G8 F+8 "
+
+    // 10
+    "O6 E8 D8 C+8 O5 B8 A8 G8 F+8 E8 "
+
+    // 11
+    "O5 A8 G8 F+8 E8 D4 O4 B8 O5 C+8 "
+
+    // 12：装飾音を含む
+    "O6 D16 C+16 O5 D4 R2 R8 "
+
+    // ===== 13〜18小節 =====
+
+    // 13
+    "O5 A8 G8 F+8 G8 A4 R4 "
+
+    // 14
+    "O5 A8 G8 F+8 A4 R4 R8 "
+
+    // 15
+    "O5 A8 G8 F+8 G8 A4 R4 "
+
+    // 16
+    "O5 B8 A8 G8 F+8 R2 "
+
+    // 17
+    "O5 A8 B8 A8 G8 F+8 G8 R4 "
+
+    // 18
+    "O5 B8 A8 G8 A8 B8 A8 G8 O6 D8 "
+
+    // ===== 19〜23小節 =====
+    // 音符データがないため一旦省略
+
+    // ===== 24〜27小節 =====
+
+    // 24
+    "O5 D4 A4 F+4 D8 C+8 "
+
+    // 25
+    "O4 B8 A8 G4 F+8 E8 D4 "
+
+    // 26
+    "O4 E8 D8 C+4 D8 E8 F+4 "
+
+    // 27
+    "O4 D1 ";
+
+// エレキベース
+char bass[8192] =
+    "T130 @4 Q7 V5 O2 L4 ";
+
+// アコーディオン：高音
+char chord1[8192] =
+    "T130 @2 Q5 V3 O5 L8 ";
+
+// アコーディオン：中音
+char chord2[8192] =
+    "T130 @2 Q5 V3 O4 L8 ";
+
+// アコーディオン：低音
+char chord3[8192] =
+    "T130 @2 Q5 V3 O4 L8 ";
+
+// ドラム
+char drums[8192] =
+    "T130 @6 Q1 V3 O3 L8 ";
+
+// 音符データの確認
+int has_notes(const char *mml)
+{
+    return strpbrk(mml, "ABCDEFGabcdefg") != NULL;
+}
+
+// 音楽の生成と再生
+int play_music(void)
+{
+    if (!has_notes(melody)) {
+        return 0;
+    }
+
+    // 主旋律をWAVファイルに変換
+    mml_to_wav(melody, "theme.wav");
+
+    // macOSでバックグラウンド再生
+    system("afplay theme.wav &");
+
+    return 1;
+}
+
+// ドット絵を描画
+void draw_character(int frame)
+{
+    printf("\033[H\033[J");
+
+    printf("\n");
+    printf("     WELCOME TO THE MARKET!\n\n");
+
+    for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 16; x++) {
+
+            int color = dot[frame][y][x];
+
+            printf("\033[48;5;%dm  \033[0m", color);
+        }
+
+        printf("\n");
+    }
+
+    printf("\n");
+    printf("         SPECIAL SALE!\n");
+    printf("      HAPPY SHOPPING!\n");
+
+    fflush(stdout);
+}
 
 int main(void)
 {
-  // ① テーマ曲を作って、裏で流す（& を付けると、鳴らしながら次に進む）
-  char theme[] =
-    "T150 @1 Q6 V8 O5 L8"
-    "C E G >C4 <G4 E8"     // 前半
-    "F A >C4 <B G E4."     // 後半
-    ;
-  mml_to_wav(theme, "theme.wav");
-  system("afplay theme.wav &");
+    int playing = play_music();
 
-  // ② キャラのアニメを表示する
-  static char buf[1 << 15];
-  setvbuf(stdout, buf, _IOFBF, sizeof(buf));
-
-  for (int k = 0; k < LOOPS; k++) {
-    printf("\e[H\e[J\e[?7l");   // 画面消去
-    for (int y = 0; y < 16; y++) {
-      for (int x = 0; x < 16; x++) {
-        int a = dot[k % FRAMES][y][x];
-        printf("\e[48;5;%dm  \e[0m", a);
-      }
-      printf("\n");
+    if (!playing) {
+        printf("アニメーションのみ再生します。\n");
+        sleep(2);
     }
+
+    // カーソルを非表示
+    printf("\033[?25l");
+
+    // アニメーション
+    for (int k = 0; k < LOOPS; k++) {
+
+        draw_character(k % FRAMES);
+
+        usleep(SPEED);
+    }
+
+    // ターミナルを元に戻す
+    printf("\033[0m\033[?25h");
     fflush(stdout);
-    usleep(SPEED);   // 少し待ってから次のコマへ
-  }
-  return 0;
+
+    return 0;
 }
