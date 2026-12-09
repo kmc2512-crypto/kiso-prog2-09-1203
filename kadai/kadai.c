@@ -2,233 +2,343 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <string.h>
 #include "mml_lib.h"
 
+// ==============================
 // アニメーション設定
-#define FRAMES 2
-#define SPEED 230769
-#define LOOPS 176
+// ==============================
 
+#define FRAMES 4
+#define BPM 180
+#define BEATS 64
+
+#define SPEED (60000000 / BPM / 4)
+#define LOOPS (BEATS * 4)
+
+// ==============================
 // 色の設定
-#define _ 195
-#define K 236
-#define W 231
-#define Y 220
-#define D 240
-#define G 250
+// ==============================
 
+#define _ 153  // 空
+#define K 236  // 髪・靴
+#define W 231  // 体操服
+#define R 196  // 赤いハチマキ
+#define H 223  // 肌
+#define N 24   // 紺色の短パン
+#define G 114  // 芝生
+#define T 173  // 運動場
+#define L 255  // 白線
+
+// ==============================
 // 16×16のドット絵
+// ==============================
+
 unsigned char dot[FRAMES][16][16] = {
+
+    // フレーム1：大きく足を開く
     {
         {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
-        {_,_,_,_,_,_,Y,Y,Y,Y,_,_,_,_,_,_},
-        {_,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,Y,Y,K,W,W,K,W,W,K,W,W,K,_,_,_},
-        {_,Y,Y,K,W,W,K,W,W,K,W,W,K,_,_,_},
-        {_,Y,Y,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,Y,Y,K,W,W,W,K,K,W,W,W,K,Y,Y,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,Y,Y,_},
-        {_,_,_,K,W,D,G,D,G,D,G,W,K,Y,Y,_},
-        {_,_,_,K,W,D,G,D,G,D,G,W,K,Y,Y,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,_,_,K,K,K,K,K,K,K,K,K,K,_,_,_},
-        {_,_,_,_,K,K,K,_,_,K,K,K,_,_,_,_},
+        {_,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_},
+        {_,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_},
+        {_,_,_,R,R,R,R,R,R,R,R,_,_,_,_,_},
+        {_,_,R,R,_,_,H,H,H,H,K,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,H,_,_,_,_,_},
+        {_,_,_,_,_,_,_,H,H,_,_,_,_,_,_,_},
+        {_,_,_,_,H,H,W,W,W,W,_,_,H,_,_,_},
+        {_,_,_,H,H,_,W,W,W,W,H,H,H,_,_,_},
+        {_,_,_,_,_,_,W,W,W,W,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,N,N,_,_,_,_,_,_},
+        {_,_,_,_,_,N,N,_,_,N,N,_,_,_,_,_},
+        {_,_,_,_,H,H,_,_,_,_,H,H,_,_,_,_},
+        {_,_,_,H,H,_,_,_,_,_,_,H,H,_,_,_},
+        {_,_,K,K,K,_,_,_,_,_,_,K,K,K,_,_},
         {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
     },
+
+    // フレーム2：右足を曲げる
     {
         {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
-        {_,_,_,_,_,_,Y,Y,Y,Y,_,_,_,_,_,_},
-        {_,_,_,_,K,K,K,K,K,K,K,K,_,_,_,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,_,_,K,W,W,K,W,W,K,W,W,K,Y,Y,_},
-        {_,_,_,K,W,W,K,W,W,K,W,W,K,Y,Y,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,Y,Y,_},
-        {_,Y,Y,K,W,W,W,K,K,W,W,W,K,Y,Y,_},
-        {_,Y,Y,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,Y,Y,K,W,D,G,D,G,D,G,W,K,_,_,_},
-        {_,Y,Y,K,W,D,G,D,G,D,G,W,K,_,_,_},
-        {_,_,_,K,W,W,W,W,W,W,W,W,K,_,_,_},
-        {_,_,_,K,K,K,K,K,K,K,K,K,K,_,_,_},
-        {_,_,_,_,K,K,K,_,_,K,K,K,_,_,_,_},
+        {_,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_},
+        {_,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_},
+        {_,_,R,R,R,R,R,R,R,R,R,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,K,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,H,_,_,_,_,_},
+        {_,_,_,_,_,_,_,H,H,_,_,_,_,_,_,_},
+        {_,_,_,_,H,H,W,W,W,W,H,H,_,_,_,_},
+        {_,_,_,_,_,H,W,W,W,W,_,H,H,_,_,_},
+        {_,_,_,_,_,_,W,W,W,W,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,N,N,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,_,N,N,_,_,_,_,_},
+        {_,_,_,_,_,H,H,_,_,_,H,H,_,_,_,_},
+        {_,_,_,_,_,H,_,_,_,H,H,_,_,_,_,_},
+        {_,_,_,_,K,K,K,_,_,K,K,_,_,_,_,_},
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
+    },
+
+    // フレーム3：反対側の足を前に出す
+    {
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+        {_,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_},
+        {_,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_},
+        {_,_,_,R,R,R,R,R,R,R,R,_,_,_,_,_},
+        {_,_,R,R,_,_,H,H,H,H,K,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,H,_,_,_,_,_},
+        {_,_,_,_,_,_,_,H,H,_,_,_,_,_,_,_},
+        {_,_,_,H,H,H,W,W,W,W,H,H,_,_,_,_},
+        {_,_,_,H,_,_,W,W,W,W,_,H,H,_,_,_},
+        {_,_,_,_,_,_,W,W,W,W,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,N,N,_,_,_,_,_,_},
+        {_,_,_,_,_,N,N,_,_,N,N,_,_,_,_,_},
+        {_,_,_,_,H,H,_,_,_,_,H,H,_,_,_,_},
+        {_,_,_,H,H,_,_,_,_,_,_,H,H,_,_,_},
+        {_,_,K,K,K,_,_,_,_,_,_,K,K,K,_,_},
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
+    },
+
+    // フレーム4：左足を曲げる
+    {
+        {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+        {_,_,_,_,_,_,K,K,K,K,_,_,_,_,_,_},
+        {_,_,_,_,_,K,K,K,K,K,K,_,_,_,_,_},
+        {_,_,R,R,R,R,R,R,R,R,R,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,K,_,_,_,_,_},
+        {_,_,_,_,_,_,H,H,H,H,H,_,_,_,_,_},
+        {_,_,_,_,_,_,_,H,H,_,_,_,_,_,_,_},
+        {_,_,_,_,H,H,W,W,W,W,_,_,H,_,_,_},
+        {_,_,_,H,H,_,W,W,W,W,H,H,H,_,_,_},
+        {_,_,_,_,_,_,W,W,W,W,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,N,N,_,_,_,_,_,_},
+        {_,_,_,_,_,_,N,N,_,N,N,_,_,_,_,_},
+        {_,_,_,_,_,H,H,_,_,_,H,H,_,_,_,_},
+        {_,_,_,_,_,_,H,H,_,_,_,H,_,_,_,_},
+        {_,_,_,_,_,_,K,K,_,_,K,K,K,_,_,_},
         {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
     }
 };
 
-// フルート：主旋律
-char melody[8192] =
-    "T130 @0 Q7 V8 O5 L8 "
+// ==============================
+// 天国と地獄
+// ==============================
 
-    // ===== 1〜6小節 =====
+char melody[] =
 
-    // 1
-    "O5 D4 E4 F+4 G4 "
+    "T180 @0 Q7 V8 O5 L8 "
 
-    // 2
-    "O5 A8 G8 F+4 E8 D8 E4 "
+    // 第1フレーズ
+    "G2 A8 O6 C8 O5 B8 A8 "
+    "O6 D4 D4 D8 E8 O5 B8 O6 C8 "
+    "O5 A4 A4 A8 O6 C8 O5 B8 A8 "
+    "G8 O6 G8 F+8 E8 D8 C8 O5 B8 A8 "
 
-    // 3
-    "O5 F+8 G8 A2 R4 "
+    // 第2フレーズ
+    "G2 A8 O6 C8 O5 B8 A8 "
+    "O6 D4 D4 D8 E8 O5 B8 O6 C8 "
+    "O5 A4 A4 A8 O6 C8 O5 B8 A8 "
+    "G8 O6 D8 O5 A8 B8 G4 D4 "
 
-    // 4
-    "O5 D4 F+4 A4 O6 D4 "
+    // 第3フレーズ
+    "G2 A8 O6 C8 O5 B8 A8 "
+    "O6 D4 D4 D8 E8 O5 B8 O6 C8 "
+    "O5 A4 A4 A8 O6 C8 O5 B8 A8 "
+    "G8 O6 G8 F+8 E8 D8 C8 O5 B8 A8 "
 
-    // 5
-    "O6 C+8 D8 E2 R4 "
-
-    // 6
-    "O5 B8 O6 C+8 D2 R4 "
-
-    // ===== 7〜12小節 =====
-
-    // 7
-    "O6 D8 C+8 O5 B8 A8 G8 F+8 E4 "
-
-    // 8
-    "O6 D4 O5 A8 G8 F+8 E8 D4 "
-
-    // 9
-    "O6 F+8 E8 D8 C+8 O5 B8 A8 G8 F+8 "
-
-    // 10
-    "O6 E8 D8 C+8 O5 B8 A8 G8 F+8 E8 "
-
-    // 11
-    "O5 A8 G8 F+8 E8 D4 O4 B8 O5 C+8 "
-
-    // 12：装飾音を含む
-    "O6 D16 C+16 O5 D4 R2 R8 "
-
-    // ===== 13〜18小節 =====
-
-    // 13
-    "O5 A8 G8 F+8 G8 A4 R4 "
-
-    // 14
-    "O5 A8 G8 F+8 A4 R4 R8 "
-
-    // 15
-    "O5 A8 G8 F+8 G8 A4 R4 "
-
-    // 16
-    "O5 B8 A8 G8 F+8 R2 "
-
-    // 17
-    "O5 A8 B8 A8 G8 F+8 G8 R4 "
-
-    // 18
-    "O5 B8 A8 G8 A8 B8 A8 G8 O6 D8 "
-
-    // ===== 19〜23小節 =====
-    // 音符データがないため一旦省略
-
-    // ===== 24〜27小節 =====
-
-    // 24
-    "O5 D4 A4 F+4 D8 C+8 "
-
-    // 25
-    "O4 B8 A8 G4 F+8 E8 D4 "
-
-    // 26
-    "O4 E8 D8 C+4 D8 E8 F+4 "
-
-    // 27
-    "O4 D1 ";
-
-// エレキベース
-char bass[8192] =
-    "T130 @4 Q7 V5 O2 L4 ";
-
-// アコーディオン：高音
-char chord1[8192] =
-    "T130 @2 Q5 V3 O5 L8 ";
-
-// アコーディオン：中音
-char chord2[8192] =
-    "T130 @2 Q5 V3 O4 L8 ";
-
-// アコーディオン：低音
-char chord3[8192] =
-    "T130 @2 Q5 V3 O4 L8 ";
-
-// ドラム
-char drums[8192] =
-    "T130 @6 Q1 V3 O3 L8 ";
-
-// 音符データの確認
-int has_notes(const char *mml)
-{
-    return strpbrk(mml, "ABCDEFGabcdefg") != NULL;
-}
+    // 第4フレーズ
+    "G2 A8 O6 C8 O5 B8 A8 "
+    "O6 D4 D4 D8 E8 O5 B8 O6 C8 "
+    "O5 A4 A4 A8 O6 C8 O5 B8 A8 "
+    "G8 O6 D8 O5 A8 B8 G2 ";
 
 // 音楽の生成と再生
+
 int play_music(void)
 {
-    if (!has_notes(melody)) {
-        return 0;
-    }
+    mml_to_wav(melody, "cancan.wav");
 
-    // 主旋律をWAVファイルに変換
-    mml_to_wav(melody, "theme.wav");
-
-    // macOSでバックグラウンド再生
-    system("afplay theme.wav &");
-
-    return 1;
+    return system("afplay cancan.wav &") == 0;
 }
 
-// ドット絵を描画
-void draw_character(int frame)
+// 色付きピクセルの描画
+
+void pixel(int color)
 {
-    printf("\033[H\033[J");
+    printf("\033[48;5;%dm  \033[0m", color);
+}
+
+
+// 運動会アニメーション
+
+void draw_character(int frame, int step)
+{
+    // カーソルを画面左上に移動
+    printf("\033[H");
 
     printf("\n");
-    printf("     WELCOME TO THE MARKET!\n\n");
+    printf("        SPORTS FESTIVAL!\n");
+    printf("         RUN! RUN! RUN!\n\n");
 
+    // 万国旗
+    for (int x = 0; x < 16; x++) {
+
+        int colors[] = {196, 220, 33, 231};
+
+        if (x % 2 == 0) {
+            pixel(colors[((x + step / 2) / 2) % 4]);
+        } else {
+            pixel(_);
+        }
+    }
+
+    printf("\n");
+
+    // キャラクターと背景
     for (int y = 0; y < 16; y++) {
+
         for (int x = 0; x < 16; x++) {
 
             int color = dot[frame][y][x];
 
-            printf("\033[48;5;%dm  \033[0m", color);
+            // 背景部分のみ変更
+            if (color == _) {
+
+                if (y >= 13) {
+                    color = T;
+                } else if (y >= 10) {
+                    color = G;
+                }
+            }
+
+            pixel(color);
+        }
+
+        printf("\n");
+    }
+
+    // 移動するトラックの白線
+    for (int x = 0; x < 16; x++) {
+
+        if ((x + step) % 8 < 4) {
+            pixel(L);
+        } else {
+            pixel(T);
+        }
+    }
+
+    printf("\n");
+
+    // トラック
+    for (int x = 0; x < 16; x++) {
+        pixel(T);
+    }
+
+    printf("\n\n");
+
+    // 進行状況
+    int progress = (step + 1) * 20 / LOOPS;
+
+    printf("     [");
+
+    for (int i = 0; i < 20; i++) {
+        printf("%s", i < progress ? "#" : "-");
+    }
+
+    printf("]\n");
+
+    printf("           %3d%%\n",
+           (step + 1) * 100 / LOOPS);
+
+    fflush(stdout);
+}
+
+// ゴール後演出
+
+void draw_goal(void)
+{
+    printf("\033[H\033[J");
+
+    printf("\n");
+    printf("================================\n");
+    printf("\n");
+    printf("            GOAL!!\n");
+    printf("\n");
+    printf("================================\n\n");
+
+    for (int y = 0; y < 16; y++) {
+
+        for (int x = 0; x < 16; x++) {
+
+            int color = dot[0][y][x];
+
+            if (color == _) {
+                color = y >= 13 ? T : _;
+            }
+
+            // ゴールテープ
+            if (y == 9 && color == _) {
+                color = R;
+            }
+
+            pixel(color);
         }
 
         printf("\n");
     }
 
     printf("\n");
-    printf("         SPECIAL SALE!\n");
-    printf("      HAPPY SHOPPING!\n");
+    printf("          FINISH!!\n");
+    printf("         GREAT JOB!\n\n");
 
     fflush(stdout);
 }
 
+// メイン処理
+
 int main(void)
 {
+    // 画面をクリア
+    printf("\033[2J\033[H");
+
+    // スタート演出
+    printf("\n\n");
+    printf("          READY...\n");
+    fflush(stdout);
+
+    sleep(1);
+
+    printf("\033[2J\033[H");
+    printf("\n\n");
+    printf("            GO!!\n");
+    fflush(stdout);
+
+    usleep(300000);
+
+    // 音楽再生
     int playing = play_music();
 
     if (!playing) {
-        printf("アニメーションのみ再生します。\n");
-        sleep(2);
+        printf("音楽の再生に失敗しました。\n");
+        sleep(1);
     }
 
-    // カーソルを非表示
+    // カーソル非表示
     printf("\033[?25l");
+    printf("\033[2J\033[H");
 
-    // アニメーション
+    // アニメーション開始
     for (int k = 0; k < LOOPS; k++) {
 
-        draw_character(k % FRAMES);
+        draw_character(k % FRAMES, k);
 
         usleep(SPEED);
     }
 
-    // ターミナルを元に戻す
+    // ゴール演出
+    draw_goal();
+
+    sleep(3);
+
+    // ターミナルの設定を元に戻す
     printf("\033[0m\033[?25h");
+
     fflush(stdout);
 
     return 0;
